@@ -1,0 +1,58 @@
+version: "3.9"
+
+services:
+  web:
+    build: .
+    container_name: seven_web
+    ports:
+      - "8080:80"
+    volumes:
+      - ./html:/var/www/html
+      - ./html/images:/var/www/html/images
+    environment:
+      APACHE_DOCUMENT_ROOT: /var/www/html
+      DB_HOST: db
+      DB_NAME: nanamart
+      DB_USER: user
+      DB_PASS: userpass
+      DB_PORT: "3306"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.0
+    container_name: seven_db
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass         
+      MYSQL_DATABASE: nanamart             
+      MYSQL_USER: user                      
+      MYSQL_PASSWORD: userpass             
+    command: >
+      --default-authentication-plugin=mysql_native_password
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_0900_ai_ci
+    volumes:
+      - dbdata:/var/lib/mysql
+      - ./sql:/docker-entrypoint-initdb.d   
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-prootpass"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    container_name: seven_pma
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: db            
+      PMA_USER: root
+      PMA_PASSWORD: rootpass
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  dbdata:
